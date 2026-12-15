@@ -665,8 +665,12 @@ L.wait = () => {
 
 
 L.openNewWindow = (HRef) => {
+    // Not 'noopener': window.open would then always return null, and the
+    // popup-blocked fallback below would navigate this tab too. Cut the
+    // opener link by hand instead, so the new window cannot reach this one.
     const WO = window.open(HRef);
-    return WO ? WO : location.href = HRef;
+    if(WO) { try { WO.opener = null; } catch(Err) {} return WO; }
+    return location.href = HRef;
 };
 
 
@@ -1068,7 +1072,9 @@ L.coordinateLinkages = (BasePath, RootElement, InNav) => {
                 A.addEventListener('click', Eve => {
                     Eve.preventDefault(); 
                     Eve.stopPropagation();
-                    window.open(A.href);
+                    // A link in a book can lead anywhere: give the opened page no
+                    // window.opener (reverse tabnabbing) and no Referer.
+                    window.open(A.href, '_blank', 'noopener,noreferrer');
                     return false;
                 });
                 continue;
